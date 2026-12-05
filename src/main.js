@@ -303,7 +303,9 @@ listen("dock-changed", (event) => {
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) refresh();
 });
-window.addEventListener("focus", refresh);
+// Wait a moment first: clicking a row is often what brings the window into
+// focus, and rebuilding the list mid-click would swallow that click.
+window.addEventListener("focus", () => setTimeout(refresh, 600));
 
 (async () => {
   try {

@@ -95,8 +95,8 @@ Adding Mac or Linux should mostly mean filling in `platform/`. Docking is Window
 
 It uses the `claude://` links the desktop app registers with Windows:
 
-- `claude://code/<desktop session id>` jumps to a session in the desktop app
-- `claude://resume?session=<id>` reopens a terminal session
-- `claude://code/new?folder=<path>` starts a new session in a folder
+- `claude://claude.ai/epitaxy/<desktop session id>` jumps to a session in the desktop app (tested; "epitaxy" is the Code tab's internal name)
+- `claude://resume?session=<id>` reopens a terminal-only session (not yet tested)
+- `claude://code/new?folder=<path>` starts a new session in a folder (the ＋ button; not yet tested)
 
 These aren't documented by Anthropic and could change with an app update. If a link stops working, use the 📁 button.

@@ -107,7 +107,11 @@ fn safe_id(id: &str) -> bool {
 #[tauri::command]
 fn open_session(desktop_id: Option<String>, cli_id: Option<String>, folder: String) -> Result<String, String> {
     if let Some(id) = desktop_id.filter(|i| safe_id(i)) {
-        platform::open_url(&format!("claude://code/{id}"))?;
+        // The desktop app shows a Code session at the in-app address
+        // /epitaxy/<session id> ("epitaxy" is the Code tab's internal name).
+        // (`claude://code/<id>` only works for cloud sessions; Claude logs
+        // "unrecognized code path" for local ones.)
+        platform::open_url(&format!("claude://claude.ai/epitaxy/{id}"))?;
         return Ok("claude".into());
     }
     if let Some(id) = cli_id.filter(|i| safe_id(i)) {
