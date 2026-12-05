@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the organizer window is allowed to do: only call this app's own commands.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
