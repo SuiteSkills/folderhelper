@@ -22,7 +22,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, LogicalSize, Manager, RunEvent, State, WebviewWindow, WindowEvent};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, RunEvent, State, WebviewWindow, WindowEvent};
 
 struct AppState {
     settings: Mutex<Settings>,
@@ -33,8 +33,20 @@ struct AppState {
 
 /// Runs in the background (async) so the window never freezes while files are read.
 #[tauri::command]
-async fn get_overview(state: State<'_, AppState>) -> Result<model::Overview, String> {
+async fn get_overview(app: AppHandle, state: State<'_, AppState>) -> Result<model::Overview, String> {
     let settings = state.settings.lock().unwrap().clone();
+    if settings.docked {
+        // Re-claim the screen strip in case Windows dropped it (e.g. Explorer restarted).
+        let h = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            let visible = h.get_webview_window("main").map(|w| w.is_visible().unwrap_or(false));
+            if is_docked(&h) && visible == Some(true) {
+                if let Some(hwnd) = h.get_webview_window("main").and_then(|w| hwnd_of(&w)) {
+                    let _ = platform::dock_left(hwnd, settings.docked_width.max(200) as i32);
+                }
+            }
+        });
+    }
     let mut warnings = Vec::new();
     let sessions = sources::collect(&mut warnings);
     let now = Local::now();
@@ -146,8 +158,9 @@ fn hwnd_of(_w: &WebviewWindow) -> Option<isize> {
 }
 
 /// Docks the window to the left screen edge, using the saved width or,
-/// the first time, the width it has now.
-fn dock_window(app: &AppHandle) -> Result<(), String> {
+/// the first time, the width it has now. With `fit_claude`, Claude's window
+/// is then maximized so it fills the rest of the screen (if that setting is on).
+fn dock_window(app: &AppHandle, fit_claude: bool) -> Result<(), String> {
     let w = app.get_webview_window("main").ok_or("No window")?;
     let hwnd = hwnd_of(&w).ok_or("Docking isn't available on this system yet.")?;
     let state = app.state::<AppState>();
@@ -167,12 +180,19 @@ fn dock_window(app: &AppHandle) -> Result<(), String> {
     // the window back in its strip again shortly afterwards.
     let handle = app.clone();
     std::thread::spawn(move || {
-        for delay_ms in [150, 800] {
+        for (i, delay_ms) in [150u64, 800].into_iter().enumerate() {
             std::thread::sleep(std::time::Duration::from_millis(delay_ms));
             let h = handle.clone();
+            let last = i == 1;
             let _ = handle.run_on_main_thread(move || {
-                if is_docked(&h) {
-                    let _ = platform::dock_left(hwnd, width);
+                if !is_docked(&h) {
+                    return;
+                }
+                let _ = platform::dock_left(hwnd, width);
+                // Once the strip is settled, let Claude fill the rest of the screen.
+                let wanted = h.state::<AppState>().settings.lock().unwrap().maximize_claude_on_dock;
+                if last && fit_claude && wanted {
+                    platform::maximize_claude_beside(hwnd);
                 }
             });
         }
@@ -197,7 +217,12 @@ fn undock_window(app: &AppHandle, remember: bool) -> Result<(), String> {
             settings.docked = false;
             settings.save(&state.settings_path)?;
             let _ = w.set_decorations(true);
-            let _ = w.set_size(LogicalSize::new(380.0, 820.0));
+            // Resize once the title bar is back, or the change can be lost.
+            let w2 = w.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(200));
+                let _ = w2.set_size(LogicalSize::new(380.0, 820.0));
+            });
         }
     }
     Ok(())
@@ -206,10 +231,11 @@ fn undock_window(app: &AppHandle, remember: bool) -> Result<(), String> {
 #[tauri::command]
 fn set_docked(app: AppHandle, docked: bool) -> Result<bool, String> {
     if docked {
-        dock_window(&app)?;
+        dock_window(&app, true)?;
     } else {
         undock_window(&app, true)?;
     }
+    let _ = app.emit("dock-changed", docked);
     Ok(docked)
 }
 
@@ -227,7 +253,7 @@ fn show_main(app: &AppHandle) {
         let _ = w.unminimize();
         let _ = w.show();
         if is_docked(app) {
-            let _ = dock_window(app);
+            let _ = dock_window(app, true);
         }
         let _ = w.set_focus();
     }
@@ -256,8 +282,10 @@ pub fn run() {
             });
 
             let show = MenuItem::with_id(app, "show", "Show organizer", true, None::<&str>)?;
+            let dock = MenuItem::with_id(app, "dock", "Dock to left edge", true, None::<&str>)?;
+            let undock = MenuItem::with_id(app, "undock", "Undock", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show, &quit])?;
+            let menu = Menu::with_items(app, &[&show, &dock, &undock, &quit])?;
             TrayIconBuilder::with_id("main-tray")
                 .icon(app.default_window_icon().cloned().expect("app icon"))
                 .tooltip("Claude Folder Organizer")
@@ -265,6 +293,13 @@ pub fn run() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "show" => show_main(app),
+                    "dock" => {
+                        show_main(app);
+                        let _ = set_docked(app.clone(), true);
+                    }
+                    "undock" => {
+                        let _ = set_docked(app.clone(), false);
+                    }
                     "quit" => app.exit(0),
                     _ => {}
                 })
@@ -286,7 +321,7 @@ pub fn run() {
 
             // Docked last time: dock again on start.
             if is_docked(app.handle()) {
-                let _ = dock_window(app.handle());
+                let _ = dock_window(app.handle(), true);
             }
             Ok(())
         })
@@ -319,7 +354,7 @@ pub fn run() {
                 if let Some(width) = new_width {
                     let state = app.state::<AppState>();
                     state.settings.lock().unwrap().docked_width = width;
-                    let _ = dock_window(app);
+                    let _ = dock_window(app, false);
                 }
             }
             _ => {}

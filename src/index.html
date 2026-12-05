@@ -13,7 +13,6 @@
       <button id="refresh" class="icon" title="Refresh now">⟳</button>
       <button id="settings-toggle" class="icon" title="Settings">⚙</button>
       <button id="dock" class="icon" title="Dock to the left edge of the screen">⇤</button>
-      <button id="hide" class="icon" title="Hide to tray" hidden>✕</button>
     </header>
 
     <div id="row-menu" class="menu" hidden></div>
@@ -25,11 +24,17 @@
       <label>Reminder is “due soon” <input id="reminderDays" type="number" min="0" max="60" /> days ahead</label>
       <label class="check"><input id="showScheduledRuns" type="checkbox" /> Show scheduled-task runs</label>
       <label class="check"><input id="showArchivedInClaude" type="checkbox" /> Show sessions archived in Claude</label>
+      <label class="check"><input id="maximizeClaudeOnDock" type="checkbox" /> When docking, make Claude fill the rest of the screen</label>
       <div class="row">
         <button type="submit">Save</button>
         <button type="button" id="settings-cancel">Cancel</button>
       </div>
-      <p class="hint">Tip: press Ctrl+B in Claude to hide its own sidebar, then click ⇤ to dock this window where the sidebar was.</p>
+      <h2>Docking</h2>
+      <div class="row">
+        <button type="button" id="dock-toggle">Undock</button>
+        <button type="button" id="hide">Hide to tray</button>
+      </div>
+      <p class="hint">Tip: press Ctrl+B in Claude to hide its own sidebar, then dock this window where the sidebar was. The tray icon's menu can dock and undock too.</p>
     </form>
 
     <main>

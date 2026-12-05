@@ -21,6 +21,8 @@ pub struct Settings {
     pub docked: bool,
     /// Width of the docked window in screen pixels; 0 = use the window's width when docking.
     pub docked_width: u32,
+    /// When docking, maximize Claude's window so it fills the rest of the screen.
+    pub maximize_claude_on_dock: bool,
 }
 
 impl Default for Settings {
@@ -33,6 +35,7 @@ impl Default for Settings {
             show_scheduled_runs: true,
             docked: false,
             docked_width: 0,
+            maximize_claude_on_dock: true,
         }
     }
 }

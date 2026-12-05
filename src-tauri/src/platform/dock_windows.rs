@@ -113,3 +113,78 @@ pub fn undock(hwnd: isize) {
         SHAppBarMessage(ABM_REMOVE, &mut abd);
     }
 }
+
+// ---------- making Claude fill the rest of the screen ----------
+
+use windows_sys::Win32::Foundation::{CloseHandle, LPARAM};
+use windows_sys::Win32::System::Threading::{
+    OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    EnumWindows, GetWindow, GetWindowLongW, GetWindowTextLengthW, GetWindowThreadProcessId, IsIconic,
+    IsWindowVisible, IsZoomed, ShowWindow, GWL_EXSTYLE, GW_OWNER, SW_MAXIMIZE, WS_EX_TOOLWINDOW,
+};
+
+/// File name of the program that owns a window, like `claude.exe`.
+fn exe_name_of_window(hwnd: HWND) -> Option<String> {
+    let mut pid = 0u32;
+    // SAFETY: valid window handle; the process handle is closed below.
+    unsafe {
+        GetWindowThreadProcessId(hwnd, &mut pid);
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if process.is_null() {
+            return None;
+        }
+        let mut buf = [0u16; 1024];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut len);
+        CloseHandle(process);
+        if ok == 0 {
+            return None;
+        }
+        let path = String::from_utf16_lossy(&buf[..len as usize]);
+        path.rsplit(['\\', '/']).next().map(|s| s.to_ascii_lowercase())
+    }
+}
+
+struct Search {
+    monitor: windows_sys::Win32::Graphics::Gdi::HMONITOR,
+    found: Vec<HWND>,
+}
+
+unsafe extern "system" fn collect_claude_window(hwnd: HWND, data: LPARAM) -> i32 {
+    let search = &mut *(data as *mut Search);
+    let is_main_window = IsWindowVisible(hwnd) != 0
+        && GetWindow(hwnd, GW_OWNER).is_null()
+        && (GetWindowLongW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW) == 0
+        && GetWindowTextLengthW(hwnd) > 0;
+    if is_main_window
+        && MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) == search.monitor
+        && exe_name_of_window(hwnd).as_deref() == Some("claude.exe")
+    {
+        search.found.push(hwnd);
+    }
+    1 // keep looking
+}
+
+/// Maximizes the Claude desktop app's window(s) on the same screen as the
+/// docked organizer, so they fill the space beside it. Leaves minimized and
+/// already-maximized windows alone. Returns how many were maximized.
+pub fn maximize_claude_beside(own: isize) -> usize {
+    // SAFETY: Win32 calls with valid handles; `search` outlives EnumWindows.
+    unsafe {
+        let mut search = Search {
+            monitor: MonitorFromWindow(own as HWND, MONITOR_DEFAULTTONEAREST),
+            found: Vec::new(),
+        };
+        EnumWindows(Some(collect_claude_window), &mut search as *mut Search as LPARAM);
+        let mut count = 0;
+        for hwnd in search.found {
+            if hwnd != own as HWND && IsIconic(hwnd) == 0 && IsZoomed(hwnd) == 0 {
+                ShowWindow(hwnd, SW_MAXIMIZE);
+                count += 1;
+            }
+        }
+        count
+    }
+}

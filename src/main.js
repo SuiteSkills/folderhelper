@@ -2,6 +2,7 @@
 // All text is inserted with textContent, never as HTML.
 
 const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
 
 const $ = (id) => document.getElementById(id);
 let settings = null;
@@ -219,7 +220,7 @@ function startTimer() {
 
 function fillSettingsForm() {
   for (const key of ["cutoffDays", "refreshMinutes", "reminderDays"]) $(key).value = settings[key];
-  for (const key of ["showScheduledRuns", "showArchivedInClaude"]) $(key).checked = settings[key];
+  for (const key of ["showScheduledRuns", "showArchivedInClaude", "maximizeClaudeOnDock"]) $(key).checked = settings[key];
 }
 
 $("settings-toggle").addEventListener("click", () => {
@@ -235,6 +236,7 @@ $("settings").addEventListener("submit", async (e) => {
     reminderDays: Number($("reminderDays").value) || 0,
     showScheduledRuns: $("showScheduledRuns").checked,
     showArchivedInClaude: $("showArchivedInClaude").checked,
+    maximizeClaudeOnDock: $("maximizeClaudeOnDock").checked,
   };
   try {
     settings = await invoke("save_settings", { settings: { ...settings, ...next } });
@@ -264,23 +266,38 @@ for (const [id, key, openByDefault] of [
 
 // ---------- docking ----------
 
+// When docked, the window's top-right corner sits right next to Claude, so
+// there are no undock/hide buttons up there to hit by accident: they live in
+// the settings panel and the tray menu instead.
 function showDockState() {
   const docked = settings.docked;
-  $("dock").textContent = docked ? "⇥" : "⇤";
-  $("dock").title = docked ? "Undock (back to a normal window)" : "Dock to the left edge of the screen";
-  $("hide").hidden = !docked; // a docked window has no title bar, so offer its own close button
+  $("dock").hidden = docked;
+  $("dock-toggle").textContent = docked ? "Undock" : "Dock to left edge";
+  $("hide").hidden = !docked;
   document.body.classList.toggle("docked", docked);
 }
 
-$("dock").addEventListener("click", async () => {
+async function setDocked(docked) {
   try {
-    settings.docked = await invoke("set_docked", { docked: !settings.docked });
+    settings.docked = await invoke("set_docked", { docked });
   } catch (err) {
     showError(String(err));
   }
   showDockState();
+}
+
+$("dock").addEventListener("click", () => setDocked(true));
+$("dock-toggle").addEventListener("click", () => {
+  $("settings").hidden = true;
+  setDocked(!settings.docked);
 });
 $("hide").addEventListener("click", () => invoke("hide_window"));
+
+// Docking changed from the tray menu.
+listen("dock-changed", (event) => {
+  settings.docked = event.payload;
+  showDockState();
+});
 
 // Refresh when the window comes back into view, so it's never stale when you look.
 document.addEventListener("visibilitychange", () => {

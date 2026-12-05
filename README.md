@@ -20,11 +20,12 @@ A small Windows tray app that sorts your Claude Code sessions by when you last u
 
 1. In Claude, press **Ctrl+B** to hide its own sidebar.
 2. In the organizer, click **⇤**. It moves to the left edge of the screen, full height, and Windows reserves that strip the way it does for the taskbar.
-3. Maximize Claude (click its title bar, then press **Windows key + Up**). It fills the rest of the screen and can't cover the organizer, even while you type in it.
+3. Claude is maximized automatically to fill the rest of the screen, so it can't cover the organizer, even while you type in it. (Only Claude windows on the same screen; a minimized Claude is left alone. You can turn this off in ⚙ Settings.)
 
 - To change the docked width, drag the organizer's right edge.
-- **⇥** undocks it back to a normal window. **✕** hides it to the tray and gives the strip back until you show it again.
-- If it was docked when you quit, it docks again next time it starts.
+- **Undock** and **Hide to tray** are in ⚙ Settings → Docking, and in the tray icon's right-click menu. They're kept out of the window's top-right corner on purpose, because that corner sits right next to Claude's own buttons.
+- Hiding to the tray gives the strip back until you show the organizer again.
+- If it was docked when you quit, it docks again next time it starts. Every refresh also re-claims the strip in case Windows dropped it.
 
 ## Reminders
 
