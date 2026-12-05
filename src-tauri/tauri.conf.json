@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Claude Folder Organizer",
   "version": "0.1.0",
-  "identifier": "com.claudefolderorganizer.app",
+  "identifier": "com.claudefolderorganizer.organizer",
   "build": {
     "frontendDist": "../src"
   },
