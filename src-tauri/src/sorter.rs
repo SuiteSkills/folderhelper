@@ -2,6 +2,7 @@
 //! sorted into Active / Recent / Archive, with reminders attached.
 
 use crate::model::{Overview, Reminder, SessionEntry};
+use crate::overrides::{self, Moves};
 use crate::reminders;
 use crate::settings::Settings;
 use chrono::{DateTime, Local, NaiveDate, TimeZone};
@@ -57,6 +58,7 @@ pub fn build(
     now_ms: i64,
     today: NaiveDate,
     warnings: Vec<String>,
+    moves: &mut Moves,
 ) -> Overview {
     let mut list: Vec<SessionEntry> = sessions
         .into_iter()
@@ -66,7 +68,16 @@ pub fn build(
     list = fold_scheduled_runs(list);
 
     for s in list.iter_mut() {
-        s.group = group_for(s, now_ms, today, settings.cutoff_days).to_string();
+        let natural = group_for(s, now_ms, today, settings.cutoff_days);
+        let (group, applied) = overrides::apply(natural, s.last_active_ms, moves.get(&s.key));
+        s.group = group;
+        match applied {
+            Some(true) => s.moved_by_hand = true,
+            Some(false) => {
+                moves.remove(&s.key); // used again since the move: back to automatic
+            }
+            None => {}
+        }
     }
     list.sort_by(|a, b| b.last_active_ms.cmp(&a.last_active_ms));
 
@@ -106,6 +117,7 @@ mod tests {
             scheduled_task: None,
             older_runs: 0,
             archived_in_claude: false,
+            moved_by_hand: false,
             group: String::new(),
             reminders: vec![],
         }
@@ -148,7 +160,7 @@ fn real_data() {
     let mut warnings = Vec::new();
     let sessions = crate::sources::collect(&mut warnings);
     let now = Local::now();
-    let o = build(sessions, &Settings::default(), now.timestamp_millis(), now.date_naive(), warnings);
+    let o = build(sessions, &Settings::default(), now.timestamp_millis(), now.date_naive(), warnings, &mut Moves::new());
     for s in &o.sessions {
         let when = Local.timestamp_millis_opt(s.last_active_ms).single().map(|t| t.format("%m-%d %H:%M").to_string()).unwrap_or_default();
         println!("{:8} {:5} {} {:<45.45} {} {}", s.group, if s.open_now { "OPEN" } else { "" }, when, s.title, s.source, s.folder);

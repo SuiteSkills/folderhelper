@@ -341,6 +341,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "urlencoding",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

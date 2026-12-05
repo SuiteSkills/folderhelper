@@ -65,6 +65,7 @@ function sessionRow(s) {
   }
   if (s.source === "terminal") bits.push("terminal");
   if (s.archivedInClaude) bits.push("archived in Claude");
+  if (s.movedByHand) bits.push("moved by you");
   info.appendChild(el("div", "sub", bits.join(" · ")));
   li.appendChild(info);
 
@@ -92,8 +93,20 @@ function sessionRow(s) {
     e.stopPropagation();
     invoke("new_session_in", { folder: s.folder }).catch(showError);
   });
-  actions.append(folderBtn, newBtn);
+  const moreBtn = el("button", "", "⋯");
+  moreBtn.title = "Move to Recent or Archive";
+  moreBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const r = moreBtn.getBoundingClientRect();
+    openRowMenu(s, r.right, r.bottom);
+  });
+  actions.append(folderBtn, newBtn, moreBtn);
   li.appendChild(actions);
+
+  li.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    openRowMenu(s, e.clientX, e.clientY);
+  });
 
   li.addEventListener("click", () => {
     invoke("open_session", {
@@ -104,6 +117,53 @@ function sessionRow(s) {
   });
   return li;
 }
+
+// ---------- move-to menu ----------
+
+const menu = $("row-menu");
+
+function closeRowMenu() {
+  menu.hidden = true;
+}
+
+async function moveSession(s, group) {
+  closeRowMenu();
+  try {
+    await invoke("move_session", { key: s.key, group });
+    await refresh();
+  } catch (err) {
+    showError(String(err));
+  }
+}
+
+function openRowMenu(s, x, y) {
+  menu.replaceChildren();
+  const add = (label, group) => {
+    const b = el("button", "", label);
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      moveSession(s, group);
+    });
+    menu.appendChild(b);
+  };
+  // A move only pushes a session down; it comes back on its own when you use it again.
+  if (s.group === "active") add("Move to Recent", "recent");
+  if (s.group !== "archive") add("Move to Archive", "archive");
+  if (s.movedByHand) add("Back to automatic", null);
+  if (!menu.children.length) menu.appendChild(el("div", "menu-note", "Already in Archive"));
+  menu.appendChild(el("div", "menu-note", "Moves back to Active when you use it again."));
+  menu.hidden = false;
+  const w = menu.offsetWidth, h = menu.offsetHeight;
+  menu.style.left = `${Math.max(4, Math.min(x - w, window.innerWidth - w - 4))}px`;
+  menu.style.top = `${Math.max(4, Math.min(y, window.innerHeight - h - 4))}px`;
+}
+
+document.addEventListener("click", (e) => {
+  if (!menu.contains(e.target)) closeRowMenu();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeRowMenu();
+});
 
 function render() {
   const o = lastOverview;
@@ -177,7 +237,7 @@ $("settings").addEventListener("submit", async (e) => {
     showArchivedInClaude: $("showArchivedInClaude").checked,
   };
   try {
-    settings = await invoke("save_settings", { settings: next });
+    settings = await invoke("save_settings", { settings: { ...settings, ...next } });
     $("settings").hidden = true;
     startTimer();
     refresh();
@@ -191,10 +251,36 @@ $("settings").addEventListener("submit", async (e) => {
 $("search").addEventListener("input", render);
 $("refresh").addEventListener("click", refresh);
 
-// Remember whether the Archive section is open.
-const archive = $("archive-details");
-archive.open = localStorage.getItem("archiveOpen") === "1";
-archive.addEventListener("toggle", () => localStorage.setItem("archiveOpen", archive.open ? "1" : "0"));
+// Remember whether the Recent and Archive sections are open.
+for (const [id, key, openByDefault] of [
+  ["recent-details", "recentOpen", true],
+  ["archive-details", "archiveOpen", false],
+]) {
+  const section = $(id);
+  const saved = localStorage.getItem(key);
+  section.open = saved === null ? openByDefault : saved === "1";
+  section.addEventListener("toggle", () => localStorage.setItem(key, section.open ? "1" : "0"));
+}
+
+// ---------- docking ----------
+
+function showDockState() {
+  const docked = settings.docked;
+  $("dock").textContent = docked ? "⇥" : "⇤";
+  $("dock").title = docked ? "Undock (back to a normal window)" : "Dock to the left edge of the screen";
+  $("hide").hidden = !docked; // a docked window has no title bar, so offer its own close button
+  document.body.classList.toggle("docked", docked);
+}
+
+$("dock").addEventListener("click", async () => {
+  try {
+    settings.docked = await invoke("set_docked", { docked: !settings.docked });
+  } catch (err) {
+    showError(String(err));
+  }
+  showDockState();
+});
+$("hide").addEventListener("click", () => invoke("hide_window"));
 
 // Refresh when the window comes back into view, so it's never stale when you look.
 document.addEventListener("visibilitychange", () => {
@@ -209,6 +295,7 @@ window.addEventListener("focus", refresh);
     showError(String(err));
     return;
   }
+  showDockState();
   startTimer();
   refresh();
 })();

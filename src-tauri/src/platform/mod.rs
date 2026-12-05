@@ -106,3 +106,22 @@ pub fn proc_start_to_unix_secs(proc_start: &str) -> Option<u64> {
         None
     }
 }
+
+// ---------- docking to the screen edge ----------
+
+#[cfg(target_os = "windows")]
+mod dock_windows;
+#[cfg(target_os = "windows")]
+pub use dock_windows::{dock_left, undock, visible_width};
+
+// Not built yet for Mac and Linux: the dock button reports this.
+#[cfg(not(target_os = "windows"))]
+pub fn dock_left(_hwnd: isize, _width: i32) -> Result<(), String> {
+    Err("Docking isn't available on this system yet.".into())
+}
+#[cfg(not(target_os = "windows"))]
+pub fn undock(_hwnd: isize) {}
+#[cfg(not(target_os = "windows"))]
+pub fn visible_width(_hwnd: isize) -> Option<i32> {
+    None
+}

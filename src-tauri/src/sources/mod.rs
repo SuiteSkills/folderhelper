@@ -84,6 +84,7 @@ pub fn collect(warnings: &mut Vec<String>) -> Vec<SessionEntry> {
             scheduled_task: d.scheduled_task,
             older_runs: 0,
             archived_in_claude: d.archived,
+            moved_by_hand: false,
             group: String::new(),
             reminders: Vec::new(),
         });
@@ -117,6 +118,7 @@ pub fn collect(warnings: &mut Vec<String>) -> Vec<SessionEntry> {
             scheduled_task: None,
             older_runs: 0,
             archived_in_claude: false,
+            moved_by_hand: false,
             group: String::new(),
             reminders: Vec::new(),
         });

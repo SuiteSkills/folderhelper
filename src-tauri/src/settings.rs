@@ -17,6 +17,10 @@ pub struct Settings {
     pub show_archived_in_claude: bool,
     /// List scheduled-task runs (only the newest run of each task is shown).
     pub show_scheduled_runs: bool,
+    /// The window is docked to the left edge of the screen (Windows side bar).
+    pub docked: bool,
+    /// Width of the docked window in screen pixels; 0 = use the window's width when docking.
+    pub docked_width: u32,
 }
 
 impl Default for Settings {
@@ -27,6 +31,8 @@ impl Default for Settings {
             reminder_days: 3,
             show_archived_in_claude: false,
             show_scheduled_runs: true,
+            docked: false,
+            docked_width: 0,
         }
     }
 }
@@ -37,6 +43,9 @@ impl Settings {
         self.cutoff_days = self.cutoff_days.clamp(1, 365);
         self.refresh_minutes = self.refresh_minutes.clamp(1, 120);
         self.reminder_days = self.reminder_days.clamp(0, 60);
+        if self.docked_width != 0 {
+            self.docked_width = self.docked_width.clamp(200, 1200);
+        }
         self
     }
 

@@ -1,12 +1,14 @@
-//! App wiring: the commands the window can call, the tray icon, and
-//! "close hides to tray". The real work lives in the other files:
+//! App wiring: the commands the window can call, the tray icon, docking,
+//! and "close hides to tray". The real work lives in the other files:
 //! - `sources/`   reads Claude's files (read-only)
 //! - `sorter`     Active / Recent / Archive and reminders
+//! - `overrides`  sessions moved to Recent / Archive by hand
 //! - `reminders`  REMINDERS.md parsing
 //! - `settings`   the person's settings
-//! - `platform`   everything that differs between Windows, Mac and Linux
+//! - `platform/`  everything that differs between Windows, Mac and Linux
 
 mod model;
+mod overrides;
 mod platform;
 mod reminders;
 mod settings;
@@ -14,16 +16,19 @@ mod sorter;
 mod sources;
 
 use chrono::Local;
+use overrides::Moves;
 use settings::Settings;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, State, WindowEvent};
+use tauri::{AppHandle, LogicalSize, Manager, RunEvent, State, WebviewWindow, WindowEvent};
 
 struct AppState {
     settings: Mutex<Settings>,
     settings_path: PathBuf,
+    moves: Mutex<Moves>,
+    moves_path: PathBuf,
 }
 
 /// Runs in the background (async) so the window never freezes while files are read.
@@ -33,7 +38,15 @@ async fn get_overview(state: State<'_, AppState>) -> Result<model::Overview, Str
     let mut warnings = Vec::new();
     let sessions = sources::collect(&mut warnings);
     let now = Local::now();
-    Ok(sorter::build(sessions, &settings, now.timestamp_millis(), now.date_naive(), warnings))
+    let mut moves = state.moves.lock().unwrap();
+    let before = moves.len();
+    let overview =
+        sorter::build(sessions, &settings, now.timestamp_millis(), now.date_naive(), warnings, &mut moves);
+    if moves.len() != before {
+        // Some moves expired because those sessions were used again.
+        let _ = overrides::save(&state.moves_path, &moves);
+    }
+    Ok(overview)
 }
 
 #[tauri::command]
@@ -43,10 +56,31 @@ fn get_settings(state: State<AppState>) -> Settings {
 
 #[tauri::command]
 fn save_settings(state: State<AppState>, settings: Settings) -> Result<Settings, String> {
-    let settings = settings.clamped();
+    let mut current = state.settings.lock().unwrap();
+    // The settings form doesn't own the dock state; keep it as it is.
+    let settings = Settings { docked: current.docked, docked_width: current.docked_width, ..settings }.clamped();
     settings.save(&state.settings_path)?;
-    *state.settings.lock().unwrap() = settings.clone();
+    *current = settings.clone();
     Ok(settings)
+}
+
+/// Moves a session to "recent" or "archive" by hand; `None` hands it back to the automatic rules.
+#[tauri::command]
+fn move_session(state: State<AppState>, key: String, group: Option<String>) -> Result<(), String> {
+    let mut moves = state.moves.lock().unwrap();
+    match group.as_deref() {
+        Some("recent") | Some("archive") => {
+            moves.insert(
+                key,
+                overrides::Move { group: group.unwrap(), set_at_ms: Local::now().timestamp_millis() },
+            );
+        }
+        None => {
+            moves.remove(&key);
+        }
+        Some(other) => return Err(format!("Unknown group: {other}")),
+    }
+    overrides::save(&state.moves_path, &moves)
 }
 
 /// Accepts only ids made of letters, digits, `-` and `_`, so nothing
@@ -92,22 +126,133 @@ fn new_session_in(folder: String) -> Result<(), String> {
     platform::open_url(&format!("claude://code/new?folder={}", urlencoding::encode(&folder)))
 }
 
+// ---------- docking ----------
+
+/// Until this time (ms since 1970) resize events are ignored: docking itself
+/// resizes the window a few times while it settles.
+static DOCK_SETTLING_UNTIL: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+
+fn now_ms() -> i64 {
+    Local::now().timestamp_millis()
+}
+
+#[cfg(target_os = "windows")]
+fn hwnd_of(w: &WebviewWindow) -> Option<isize> {
+    w.hwnd().ok().map(|h| h.0 as isize)
+}
+#[cfg(not(target_os = "windows"))]
+fn hwnd_of(_w: &WebviewWindow) -> Option<isize> {
+    None
+}
+
+/// Docks the window to the left screen edge, using the saved width or,
+/// the first time, the width it has now.
+fn dock_window(app: &AppHandle) -> Result<(), String> {
+    let w = app.get_webview_window("main").ok_or("No window")?;
+    let hwnd = hwnd_of(&w).ok_or("Docking isn't available on this system yet.")?;
+    let state = app.state::<AppState>();
+    // Read the saved width, then let go of the settings lock before moving the
+    // window: moving it sends a resize event, whose handler needs the lock too.
+    let saved_width = state.settings.lock().unwrap().docked_width;
+    DOCK_SETTLING_UNTIL.store(now_ms() + 2000, std::sync::atomic::Ordering::Relaxed);
+    let _ = w.unmaximize();
+    let width = match saved_width {
+        0 => platform::visible_width(hwnd).unwrap_or(360).clamp(200, 1200),
+        saved => saved as i32,
+    };
+    let _ = w.set_decorations(false);
+    platform::dock_left(hwnd, width)?;
+    // Removing the title bar finishes a moment later and nudges the window, and
+    // Windows may re-arrange snapped windows when the strip is reserved. So put
+    // the window back in its strip again shortly afterwards.
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        for delay_ms in [150, 800] {
+            std::thread::sleep(std::time::Duration::from_millis(delay_ms));
+            let h = handle.clone();
+            let _ = handle.run_on_main_thread(move || {
+                if is_docked(&h) {
+                    let _ = platform::dock_left(hwnd, width);
+                }
+            });
+        }
+    });
+    let mut settings = state.settings.lock().unwrap();
+    settings.docked = true;
+    settings.docked_width = width as u32;
+    settings.save(&state.settings_path)
+}
+
+/// Gives the screen strip back. `remember` = false keeps "docked" switched on
+/// (used when hiding to the tray, so showing the window docks it again).
+fn undock_window(app: &AppHandle, remember: bool) -> Result<(), String> {
+    let w = app.get_webview_window("main").ok_or("No window")?;
+    if let Some(hwnd) = hwnd_of(&w) {
+        platform::undock(hwnd);
+    }
+    if remember {
+        let state = app.state::<AppState>();
+        let mut settings = state.settings.lock().unwrap();
+        if settings.docked {
+            settings.docked = false;
+            settings.save(&state.settings_path)?;
+            let _ = w.set_decorations(true);
+            let _ = w.set_size(LogicalSize::new(380.0, 820.0));
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn set_docked(app: AppHandle, docked: bool) -> Result<bool, String> {
+    if docked {
+        dock_window(&app)?;
+    } else {
+        undock_window(&app, true)?;
+    }
+    Ok(docked)
+}
+
+#[tauri::command]
+fn hide_window(app: AppHandle) {
+    hide_main(&app);
+}
+
+fn is_docked(app: &AppHandle) -> bool {
+    app.state::<AppState>().settings.lock().unwrap().docked
+}
+
 fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.show();
+        if is_docked(app) {
+            let _ = dock_window(app);
+        }
         let _ = w.set_focus();
     }
 }
 
+fn hide_main(app: &AppHandle) {
+    if is_docked(app) {
+        let _ = undock_window(app, false); // free the screen strip while hidden
+    }
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.hide();
+    }
+}
+
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .setup(|app| {
             let config_dir = app.path().app_config_dir()?;
             let settings_path = config_dir.join("settings.json");
+            let moves_path = config_dir.join("moves.json");
             app.manage(AppState {
                 settings: Mutex::new(Settings::load(&settings_path)),
                 settings_path,
+                moves: Mutex::new(overrides::load(&moves_path)),
+                moves_path,
             });
 
             let show = MenuItem::with_id(app, "show", "Show organizer", true, None::<&str>)?;
@@ -132,31 +277,71 @@ pub fn run() {
                     {
                         let app = tray.app_handle();
                         match app.get_webview_window("main") {
-                            Some(w) if w.is_visible().unwrap_or(false) => {
-                                let _ = w.hide();
-                            }
+                            Some(w) if w.is_visible().unwrap_or(false) => hide_main(app),
                             _ => show_main(app),
                         }
                     }
                 })
                 .build(app)?;
+
+            // Docked last time: dock again on start.
+            if is_docked(app.handle()) {
+                let _ = dock_window(app.handle());
+            }
             Ok(())
         })
-        .on_window_event(|window, event| {
+        .on_window_event(|window, event| match event {
             // Closing the window hides it to the tray; "Quit" in the tray menu exits.
-            if let WindowEvent::CloseRequested { api, .. } = event {
+            WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
-                let _ = window.hide();
+                hide_main(window.app_handle());
             }
+            // Dragging the edge of the docked window changes the docked width.
+            WindowEvent::Resized(_) => {
+                if now_ms() < DOCK_SETTLING_UNTIL.load(std::sync::atomic::Ordering::Relaxed) {
+                    return;
+                }
+                let app = window.app_handle();
+                // Compare the width you see (not counting Windows' invisible
+                // border) with the saved width, so the dock doesn't feed itself.
+                let seen = app
+                    .get_webview_window("main")
+                    .and_then(|w| hwnd_of(&w))
+                    .and_then(platform::visible_width)
+                    .unwrap_or(0)
+                    .max(0) as u32;
+                let new_width = {
+                    let state = app.state::<AppState>();
+                    let s = state.settings.lock().unwrap();
+                    let changed = s.docked && seen > 0 && seen.abs_diff(s.docked_width) > 2;
+                    changed.then_some(seen.clamp(200, 1200))
+                };
+                if let Some(width) = new_width {
+                    let state = app.state::<AppState>();
+                    state.settings.lock().unwrap().docked_width = width;
+                    let _ = dock_window(app);
+                }
+            }
+            _ => {}
         })
         .invoke_handler(tauri::generate_handler![
             get_overview,
             get_settings,
             save_settings,
+            move_session,
             open_session,
             open_folder,
-            new_session_in
+            new_session_in,
+            set_docked,
+            hide_window
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running the organizer");
+        .build(tauri::generate_context!())
+        .expect("error while starting the organizer");
+
+    app.run(|app, event| {
+        // Always give the screen strip back when the app exits.
+        if let RunEvent::Exit = event {
+            let _ = undock_window(app, false);
+        }
+    });
 }

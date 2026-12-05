@@ -12,8 +12,19 @@ A small Windows tray app that sorts your Claude Code sessions by when you last u
 - **Click a session** to jump to it in Claude. Hover a row for two buttons: 📁 opens the folder in File Explorer, ＋ starts a new Claude session in that folder.
 - **Scheduled tasks** start a new session each run; only the newest run is listed, with a count of earlier runs.
 - The list refreshes on its own every 5 minutes (you can change this), and whenever you bring the window back up.
+- **Recent and Archive fold away**: click their headings. The app remembers which are open.
+- **Move a session yourself**: hover a row and click ⋯ (or right-click the row), then **Move to Recent** or **Move to Archive**. A move only pushes a session down, and it lasts until you use that session again; then it goes back to Active on its own. **Back to automatic** undoes a move. Moves are saved in this app's own folder (`moves.json`), never in Claude's files.
 - **Closing the window hides it to the tray.** Click the tray icon to show it again; right-click it → Quit to exit.
-- To make Claude itself show only the chat, press **Ctrl+B** in Claude to hide its sidebar.
+
+## Docking beside Claude
+
+1. In Claude, press **Ctrl+B** to hide its own sidebar.
+2. In the organizer, click **⇤**. It moves to the left edge of the screen, full height, and Windows reserves that strip the way it does for the taskbar.
+3. Maximize Claude (click its title bar, then press **Windows key + Up**). It fills the rest of the screen and can't cover the organizer, even while you type in it.
+
+- To change the docked width, drag the organizer's right edge.
+- **⇥** undocks it back to a normal window. **✕** hides it to the tray and gives the strip back until you show it again.
+- If it was docked when you quit, it docks again next time it starts.
 
 ## Reminders
 
@@ -68,14 +79,16 @@ cargo test real_data -- --ignored --nocapture  # prints what the app would show
 src/                 the window (plain HTML, CSS, JavaScript)
 src-tauri/src/
   lib.rs             app wiring: tray icon, commands the window calls
-  platform.rs        everything that differs between Windows, Mac and Linux
+  platform/          everything that differs between Windows, Mac and Linux
+                     (dock_windows.rs: docking to the screen edge)
+  overrides.rs       sessions you moved to Recent / Archive by hand
   sources/           reads Claude's files (desktop list, history files, open sessions)
   sorter.rs          Active / Recent / Archive, folds scheduled runs, attaches reminders
   reminders.rs       reads REMINDERS.md
   settings.rs        your settings
 ```
 
-Adding Mac or Linux should mostly mean filling in `platform.rs`. The Mac and Linux locations of the desktop app's data are guesses until they're checked on those systems.
+Adding Mac or Linux should mostly mean filling in `platform/`. Docking is Windows-only for now. The Mac and Linux locations of the desktop app's data are guesses until they're checked on those systems.
 
 ## How "open in Claude" works
 
