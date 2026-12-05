@@ -1,1 +1,58 @@
-<!doctype html><html><body></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Claude Folder Organizer</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="main.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <input id="search" type="search" placeholder="Filter sessions…" autocomplete="off" />
+      <button id="refresh" class="icon" title="Refresh now">⟳</button>
+      <button id="settings-toggle" class="icon" title="Settings">⚙</button>
+    </header>
+
+    <form id="settings" hidden>
+      <h2>Settings</h2>
+      <label>Archive after <input id="cutoffDays" type="number" min="1" max="365" /> days idle</label>
+      <label>Refresh every <input id="refreshMinutes" type="number" min="1" max="120" /> minutes</label>
+      <label>Reminder is “due soon” <input id="reminderDays" type="number" min="0" max="60" /> days ahead</label>
+      <label class="check"><input id="showScheduledRuns" type="checkbox" /> Show scheduled-task runs</label>
+      <label class="check"><input id="showArchivedInClaude" type="checkbox" /> Show sessions archived in Claude</label>
+      <div class="row">
+        <button type="submit">Save</button>
+        <button type="button" id="settings-cancel">Cancel</button>
+      </div>
+      <p class="hint">Tip: press Ctrl+B in Claude to hide its own sidebar.</p>
+    </form>
+
+    <main>
+      <section id="reminders" hidden>
+        <h2>Reminders</h2>
+        <ul id="reminder-list"></ul>
+      </section>
+
+      <section class="group active">
+        <h2>Active <span class="count" id="count-active"></span></h2>
+        <ul id="list-active"></ul>
+      </section>
+
+      <section class="group recent">
+        <h2>Recent <span class="count" id="count-recent"></span></h2>
+        <ul id="list-recent"></ul>
+      </section>
+
+      <details class="group archive" id="archive-details">
+        <summary><h2>Archive <span class="count" id="count-archive"></span></h2></summary>
+        <ul id="list-archive"></ul>
+      </details>
+    </main>
+
+    <footer>
+      <span id="status">Loading…</span>
+      <div id="warnings"></div>
+    </footer>
+  </body>
+</html>

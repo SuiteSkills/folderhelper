@@ -154,4 +154,7 @@ fn real_data() {
         println!("{:8} {:5} {} {:<45.45} {} {}", s.group, if s.open_now { "OPEN" } else { "" }, when, s.title, s.source, s.folder);
     }
     println!("due reminders: {}  warnings: {:?}", o.due_reminders.len(), o.warnings);
+    if let Ok(path) = std::env::var("OVERVIEW_JSON") {
+        std::fs::write(path, serde_json::to_string(&o).unwrap()).unwrap();
+    }
 }
