@@ -4,3 +4,7 @@ src-tauri/gen/
 dist/
 *.log
 .claude/settings.local.json
+
+# Private planning notes (kept locally, not published)
+PLAN.md
+START-PROMPT.md
