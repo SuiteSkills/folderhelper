@@ -54,7 +54,7 @@ Click any session to jump straight to it in Claude. The session you're looking a
 
 ### Option A: use the installer
 
-If you were given the file `Claude Folder Organizer_0.1.0_x64-setup.exe`, double-click it.
+Go to this repository's **[Releases](../../releases/latest)** page, download **`Claude-Folder-Organizer_…_x64-setup.exe`** from the newest release, and double-click it.
 
 - It installs for your Windows account only, so it doesn't need administrator rights.
 - Windows may show **"Windows protected your PC"**, because the app isn't code-signed yet. Click **More info**, then **Run anyway**.

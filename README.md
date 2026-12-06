@@ -59,7 +59,7 @@ Its own settings are saved in `%APPDATA%\com.claudefolderorganizer.organizer\set
 
 ## Install
 
-Run `src-tauri\target\release\bundle\nsis\Claude Folder Organizer_0.1.0_x64-setup.exe` after building (see below). Windows may warn that the app is from an unknown publisher, because it isn't code-signed yet.
+Download the installer from the [latest release](../../releases/latest) and run it. (Or build it yourself, below; the installer ends up in `src-tauri\target\release\bundle\nsis\`.) Windows may warn that the app is from an unknown publisher, because it isn't code-signed yet.
 
 ## Build it yourself
 
