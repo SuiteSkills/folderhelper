@@ -1,7 +1,7 @@
 {
   "name": "folderhelper",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "FolderHelper: Claude Code folders, decluttered.",
   "license": "SEE LICENSE IN LICENSE.md",
   "scripts": {
