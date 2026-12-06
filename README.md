@@ -23,6 +23,7 @@ Sorts your Claude Code sessions into Active, Recent and Archive, automatically, 
 - The list refreshes on its own every 5 minutes (you can change this), and whenever you bring the window back up.
 - **Recent and Archive fold away**: click their headings. The app remembers which are open.
 - **Move a session yourself**: hover a row and click ⋯ (or right-click the row), then **Move to Recent** or **Move to Archive**. A move only pushes a session down, and it lasts until you use that session again; then it goes back to Active on its own. **Back to automatic** undoes a move. Moves are saved in this app's own folder (`moves.json`), never in Claude's files.
+- **Remove from list**: hides one-off sessions, or every run of a scheduled task (including future runs), in FolderHelper only. Nothing is deleted. Removed rows wait in a folded **Removed** section, where **Show again** brings them back.
 - **Closing the window hides it to the tray.** Click the tray icon to show it again; right-click it → Quit to exit.
 
 ## Docking beside Claude

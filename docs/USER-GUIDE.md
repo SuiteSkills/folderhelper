@@ -154,12 +154,20 @@ Each row is one Claude Code session:
 | **Start a new Claude session** in the same folder | Hover the row → ＋ |
 | **Move it to Recent or Archive** | Hover the row → ⋯ (or right-click the row) → **Move to Recent** / **Move to Archive** |
 | **Undo a move** | ⋯ → **Back to automatic** |
+| **Remove it from the list** (one-off sessions, finished jobs) | ⋯ → **Remove from list** |
+| **Bring a removed one back** | Open **Removed** at the bottom → right-click it → **Show again** |
 
 About moving:
 
 - A move only ever pushes a session *down* (Active → Recent → Archive). It's for clearing things you've finished with today.
 - **A move lasts until you use that session again.** The moment you send it a new message, it goes back to Active on its own.
 - Moves are saved in FolderHelper's own folder, never in Claude's files.
+
+About removing:
+
+- **Remove from list** hides a session in FolderHelper only. **Nothing is deleted**: the session is still in Claude, and your project folders and files are untouched.
+- For a **scheduled task** (for example a nightly job started by a `.bat` file or Claude's scheduler) the option is **Remove all runs from list**. It hides every run of that task, including future ones, so it doesn't come back each morning.
+- Removed sessions stay removed until you choose **Show again**. They're listed in a folded **Removed** section at the bottom, which only appears once you've removed something.
 
 ---
 
