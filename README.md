@@ -2,6 +2,10 @@
 
 A small Windows tray app that sorts your Claude Code sessions by when you last used them, and shows reminders beside each project.
 
+**📖 New here? Read the [User Guide](docs/USER-GUIDE.md).** It covers installing, the docked-beside-Claude setup, every button, and troubleshooting.
+
+> **Heads-up:** this app reads Claude's own files and uses its `claude://` links, neither of which is an official, documented interface. **Updates to Claude or Claude Code may break parts of it.** We're actively maintaining it and will release updates when that happens. See [When Claude updates break something](docs/USER-GUIDE.md#when-claude-updates-break-something).
+
 | Group | Rule | Look |
 | --- | --- | --- |
 | Active | Used today, or open in Claude right now | Green, at the top |
