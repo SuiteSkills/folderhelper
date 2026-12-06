@@ -31,7 +31,7 @@ pub struct SessionEntry {
     pub archived_in_claude: bool,
     /// Put in its group by the person ("Move to Recent/Archive"), not by the rules.
     pub moved_by_hand: bool,
-    /// "active", "recent" or "archive". Filled in by the sorter.
+    /// "active", "recent", "archive" or "removed" (hidden by hand). Filled in by the sorter.
     pub group: String,
     /// Reminders shown beside this row (only on the newest session of a folder).
     pub reminders: Vec<Reminder>,

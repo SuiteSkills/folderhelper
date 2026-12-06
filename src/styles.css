@@ -17,6 +17,7 @@
 }
 
 * { box-sizing: border-box; }
+html, body { overflow: hidden; } /* only the list scrolls, never the whole window */
 body { margin: 0; display: flex; flex-direction: column; height: 100vh; }
 
 header {
@@ -24,7 +25,7 @@ header {
   position: sticky; top: 0; background: var(--bg);
 }
 #search {
-  flex: 1; background: var(--panel); color: var(--text); border: 1px solid var(--line);
+  flex: 1; min-width: 0; background: var(--panel); color: var(--text); border: 1px solid var(--line);
   border-radius: 6px; padding: 6px 8px; font: inherit;
 }
 button {
@@ -32,7 +33,12 @@ button {
   border-radius: 6px; padding: 5px 10px; font: inherit; cursor: pointer;
 }
 button:hover { background: var(--hover); }
-button.icon { width: 32px; padding: 4px 0; font-size: 15px; }
+button.icon { width: 32px; flex: none; padding: 4px 0; font-size: 15px; }
+/* Narrow docked widths: smaller header buttons so they all fit. */
+@media (max-width: 260px) {
+  header { gap: 4px; padding: 6px; }
+  button.icon { width: 26px; font-size: 13px; }
+}
 
 main { flex: 1; overflow-y: auto; padding: 4px 0 12px; }
 
@@ -99,6 +105,7 @@ li.session:hover .actions { display: flex; }
 #reminders .overdue .when, #reminders .today .when { color: var(--red); }
 #reminders .soon .when { color: var(--amber); }
 #reminders .where { color: var(--muted); font-size: 11px; }
+#reminders li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 
 .empty { color: var(--muted); padding: 4px 12px; font-style: italic; }
 
@@ -129,6 +136,9 @@ footer { border-top: 1px solid var(--line); padding: 6px 12px; color: var(--mute
 .menu button { border: none; text-align: left; background: transparent; padding: 6px 10px; }
 .menu button:hover { background: var(--hover); }
 .menu-note { color: var(--muted); font-size: 11px; padding: 4px 10px 2px; }
+.menu button.danger { color: var(--red); border-top: 1px solid var(--line); border-radius: 0; margin-top: 4px; }
+.group.removed li.session { opacity: 0.6; }
+.section-hint { padding: 0 12px 4px; }
 
 /* docked: a thin edge line where the window meets Claude */
 body.docked { border-right: 1px solid var(--line); }

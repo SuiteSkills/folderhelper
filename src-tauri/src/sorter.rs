@@ -68,6 +68,12 @@ pub fn build(
     list = fold_scheduled_runs(list);
 
     for s in list.iter_mut() {
+        // Removed from the list by hand: stays removed until "Show again".
+        if overrides::is_removed(moves, &s.key, s.scheduled_task.as_deref()) {
+            s.group = overrides::REMOVED.to_string();
+            s.moved_by_hand = true;
+            continue;
+        }
         let natural = group_for(s, now_ms, today, settings.cutoff_days);
         let (group, applied) = overrides::apply(natural, s.last_active_ms, moves.get(&s.key));
         s.group = group;
@@ -86,6 +92,9 @@ pub fn build(
     let mut due: Vec<Reminder> = Vec::new();
     let mut seen_folders: HashMap<String, ()> = HashMap::new();
     for s in list.iter_mut() {
+        if s.group == overrides::REMOVED {
+            continue; // reminders go on a row you can still see
+        }
         let key = s.folder.to_lowercase();
         if seen_folders.insert(key, ()).is_some() {
             continue;

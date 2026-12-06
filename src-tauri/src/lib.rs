@@ -81,7 +81,7 @@ fn save_settings(state: State<AppState>, settings: Settings) -> Result<Settings,
 fn move_session(state: State<AppState>, key: String, group: Option<String>) -> Result<(), String> {
     let mut moves = state.moves.lock().unwrap();
     match group.as_deref() {
-        Some("recent") | Some("archive") => {
+        Some("recent") | Some("archive") | Some(overrides::REMOVED) => {
             moves.insert(
                 key,
                 overrides::Move { group: group.unwrap(), set_at_ms: Local::now().timestamp_millis() },

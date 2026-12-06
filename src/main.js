@@ -68,7 +68,7 @@ function sessionRow(s) {
   }
   if (s.source === "terminal") bits.push("terminal");
   if (s.archivedInClaude) bits.push("archived in Claude");
-  if (s.movedByHand) bits.push("moved by you");
+  if (s.movedByHand && s.group !== "removed") bits.push("moved by you");
   info.appendChild(el("div", "sub", bits.join(" · ")));
   li.appendChild(info);
 
@@ -133,10 +133,16 @@ function closeRowMenu() {
   menu.hidden = true;
 }
 
+// Removing covers every run of a scheduled task, so it's saved under the task.
+function removalKey(s) {
+  return s.scheduledTask ? `task:${s.scheduledTask}` : s.key;
+}
+
 async function moveSession(s, group) {
   closeRowMenu();
+  const key = group === "removed" || s.group === "removed" ? removalKey(s) : s.key;
   try {
-    await invoke("move_session", { key: s.key, group });
+    await invoke("move_session", { key, group });
     await refresh();
   } catch (err) {
     showError(String(err));
@@ -153,12 +159,27 @@ function openRowMenu(s, x, y) {
     });
     menu.appendChild(b);
   };
-  // A move only pushes a session down; it comes back on its own when you use it again.
-  if (s.group === "active") add("Move to Recent", "recent");
-  if (s.group !== "archive") add("Move to Archive", "archive");
-  if (s.movedByHand) add("Back to automatic", null);
-  if (!menu.children.length) menu.appendChild(el("div", "menu-note", "Already in Archive"));
-  menu.appendChild(el("div", "menu-note", "Moves back to Active when you use it again."));
+  if (s.group === "removed") {
+    add("Show again", null);
+    menu.appendChild(el("div", "menu-note", "Puts it back in the list."));
+  } else {
+    // A move only pushes a session down; it comes back on its own when you use it again.
+    if (s.group === "active") add("Move to Recent", "recent");
+    if (s.group !== "archive") add("Move to Archive", "archive");
+    if (s.movedByHand) add("Back to automatic", null);
+    menu.appendChild(el("div", "menu-note", "Moves back to Active when you use it again."));
+    const remove = el("button", "danger", s.scheduledTask ? "Remove all runs from list" : "Remove from list");
+    remove.addEventListener("click", (e) => {
+      e.stopPropagation();
+      moveSession(s, "removed");
+    });
+    menu.appendChild(remove);
+    menu.appendChild(
+      el("div", "menu-note", s.scheduledTask
+        ? "Hides this scheduled task here, including future runs. Nothing is deleted."
+        : "Hides it here only. Nothing is deleted."),
+    );
+  }
   menu.hidden = false;
   const w = menu.offsetWidth, h = menu.offsetHeight;
   menu.style.left = `${Math.max(4, Math.min(x - w, window.innerWidth - w - 4))}px`;
@@ -179,7 +200,7 @@ function render() {
   const matches = (s) =>
     !filter || s.title.toLowerCase().includes(filter) || s.folder.toLowerCase().includes(filter);
 
-  for (const group of ["active", "recent", "archive"]) {
+  for (const group of ["active", "recent", "archive", "removed"]) {
     const list = $(`list-${group}`);
     list.replaceChildren();
     const items = o.sessions.filter((s) => s.group === group && matches(s));
@@ -188,6 +209,8 @@ function render() {
     for (const s of items) list.appendChild(sessionRow(s));
   }
   markCurrent();
+
+  $("removed-details").hidden = !o.sessions.some((s) => s.group === "removed");
 
   const rl = $("reminder-list");
   rl.replaceChildren();
@@ -292,6 +315,7 @@ $("refresh").addEventListener("click", refresh);
 for (const [id, key, openByDefault] of [
   ["recent-details", "recentOpen", true],
   ["archive-details", "archiveOpen", false],
+  ["removed-details", "removedOpen", false],
 ]) {
   const section = $(id);
   const saved = localStorage.getItem(key);

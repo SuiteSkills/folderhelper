@@ -55,7 +55,9 @@ impl Settings {
     pub fn load(path: &Path) -> Settings {
         std::fs::read_to_string(path)
             .ok()
-            .and_then(|t| serde_json::from_str::<Settings>(&t).ok())
+            // Some editors (and Windows PowerShell) start the file with an
+            // invisible "byte order mark"; skip it so the file still reads.
+            .and_then(|t| serde_json::from_str::<Settings>(t.trim_start_matches('\u{feff}')).ok())
             .unwrap_or_default()
             .clamped()
     }
