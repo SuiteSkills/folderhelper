@@ -278,10 +278,30 @@ fn hide_main(app: &AppHandle) {
     }
 }
 
+/// The app used to be called "Claude Folder Organizer" and kept its files in
+/// a folder of that name. Copies them over once, so settings and moves survive
+/// the rename. The old folder is left as it was.
+fn bring_over_old_files(config_dir: &std::path::Path) {
+    let Some(old_dir) = config_dir.parent().map(|p| p.join("com.claudefolderorganizer.organizer")) else {
+        return;
+    };
+    if !old_dir.is_dir() || config_dir.join("settings.json").exists() {
+        return;
+    }
+    let _ = std::fs::create_dir_all(config_dir);
+    for name in ["settings.json", "moves.json"] {
+        let from = old_dir.join(name);
+        if from.is_file() {
+            let _ = std::fs::copy(&from, config_dir.join(name));
+        }
+    }
+}
+
 pub fn run() {
     let app = tauri::Builder::default()
         .setup(|app| {
             let config_dir = app.path().app_config_dir()?;
+            bring_over_old_files(&config_dir);
             let settings_path = config_dir.join("settings.json");
             let moves_path = config_dir.join("moves.json");
             app.manage(AppState {
@@ -291,14 +311,14 @@ pub fn run() {
                 moves_path,
             });
 
-            let show = MenuItem::with_id(app, "show", "Show organizer", true, None::<&str>)?;
+            let show = MenuItem::with_id(app, "show", "Show FolderHelper", true, None::<&str>)?;
             let dock = MenuItem::with_id(app, "dock", "Dock to left edge", true, None::<&str>)?;
             let undock = MenuItem::with_id(app, "undock", "Undock", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &dock, &undock, &quit])?;
             TrayIconBuilder::with_id("main-tray")
                 .icon(app.default_window_icon().cloned().expect("app icon"))
-                .tooltip("Claude Folder Organizer")
+                .tooltip("FolderHelper")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
@@ -382,7 +402,7 @@ pub fn run() {
             hide_window
         ])
         .build(tauri::generate_context!())
-        .expect("error while starting the organizer");
+        .expect("error while starting FolderHelper");
 
     app.run(|app, event| {
         // Always give the screen strip back when the app exits.

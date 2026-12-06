@@ -1,5 +1,5 @@
 //! The person's settings, saved as `settings.json` in this app's own folder
-//! (on Windows: %APPDATA%\com.claudefolderorganizer.organizer\). Never in Claude's folders.
+//! (on Windows: %APPDATA%\com.folderhelper.desktop\). Never in Claude's folders.
 
 use serde::{Deserialize, Serialize};
 use std::path::Path;

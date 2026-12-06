@@ -1,8 +1,9 @@
 {
-  "name": "claude-folder-organizer",
+  "name": "folderhelper",
   "private": true,
   "version": "0.1.0",
-  "description": "Sorts your Claude Code sessions into Active, Recent and Archive, with reminders.",
+  "description": "FolderHelper: Claude Code folders, decluttered.",
+  "license": "SEE LICENSE IN LICENSE.md",
   "scripts": {
     "dev": "tauri dev",
     "build": "tauri build",

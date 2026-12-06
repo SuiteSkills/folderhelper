@@ -1,11 +1,12 @@
 [package]
-name = "claude-folder-organizer"
+name = "folderhelper"
 version = "0.1.0"
-description = "Sorts your Claude Code sessions into Active, Recent and Archive, with reminders."
+description = "FolderHelper: Claude Code folders, decluttered."
+license-file = "../LICENSE.md"
 edition = "2021"
 
 [lib]
-name = "organizer_lib"
+name = "folderhelper_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

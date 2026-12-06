@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    organizer_lib::run()
+    folderhelper_lib::run()
 }
