@@ -91,3 +91,48 @@ pub fn read(roots: &[PathBuf], warnings: &mut Vec<String>) -> Vec<DesktopSession
     }
     out
 }
+
+// ---------- which session is on screen in Claude ----------
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+use std::time::SystemTime;
+
+/// Per file: when it was last saved, and the session id and focus time read from it.
+type FocusCache = HashMap<PathBuf, (SystemTime, String, i64)>;
+static FOCUS_CACHE: Mutex<Option<FocusCache>> = Mutex::new(None);
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct FocusRecord {
+    session_id: Option<String>,
+    last_focused_at: Option<i64>,
+}
+
+/// The desktop session you looked at most recently in Claude, which is the
+/// one on screen now. Cheap to call often: a file is only re-read when it
+/// has been saved since the last call.
+pub fn current_session(roots: &[PathBuf]) -> Option<String> {
+    let mut guard = FOCUS_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    let cache = guard.get_or_insert_with(HashMap::new);
+    let files = record_files(roots);
+    cache.retain(|path, _| files.contains(path));
+    for file in files {
+        let Ok(modified) = std::fs::metadata(&file).and_then(|m| m.modified()) else { continue };
+        if cache.get(&file).is_some_and(|(seen, _, _)| *seen == modified) {
+            continue;
+        }
+        let parsed = std::fs::read_to_string(&file)
+            .ok()
+            .and_then(|text| serde_json::from_str::<FocusRecord>(&text).ok());
+        // A file caught mid-save is tried again next time.
+        let Some(r) = parsed else { continue };
+        let stem = file.file_stem().unwrap_or_default().to_string_lossy().to_string();
+        cache.insert(file, (modified, r.session_id.unwrap_or(stem), r.last_focused_at.unwrap_or(0)));
+    }
+    cache
+        .values()
+        .filter(|(_, _, focused)| *focused > 0)
+        .max_by_key(|(_, _, focused)| *focused)
+        .map(|(_, id, _)| id.clone())
+}

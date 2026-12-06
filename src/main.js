@@ -8,6 +8,7 @@ const $ = (id) => document.getElementById(id);
 let settings = null;
 let lastOverview = null;
 let timer = null;
+let currentId = null; // the session on screen in Claude right now
 
 // ---------- small helpers ----------
 
@@ -49,6 +50,7 @@ function showError(message) {
 
 function sessionRow(s) {
   const li = el("li", "session");
+  li.dataset.desktopId = s.desktopId || "";
   li.title = `${s.title}\n${s.folder}\nLast used: ${new Date(s.lastActiveMs).toLocaleString()}`;
 
   const dot = el("span", "dot");
@@ -110,6 +112,10 @@ function sessionRow(s) {
   });
 
   li.addEventListener("click", () => {
+    if (s.desktopId) {
+      currentId = s.desktopId;
+      markCurrent();
+    }
     invoke("open_session", {
       desktopId: s.desktopId,
       cliId: s.cliId,
@@ -181,6 +187,7 @@ function render() {
     if (!items.length) list.appendChild(el("li", "empty", "Nothing here"));
     for (const s of items) list.appendChild(sessionRow(s));
   }
+  markCurrent();
 
   const rl = $("reminder-list");
   rl.replaceChildren();
@@ -210,6 +217,34 @@ async function refresh() {
     showError(`Could not read Claude's data: ${err}`);
   }
 }
+
+// ---------- "you're here" ring ----------
+
+// Puts the ring on the row for the session open in Claude. Only touches that
+// mark, so it's safe to run every couple of seconds.
+function markCurrent() {
+  for (const li of document.querySelectorAll("li.session")) {
+    const here = !!currentId && li.dataset.desktopId === currentId;
+    li.classList.toggle("current", here);
+    const tag = li.querySelector(".here");
+    if (here && !tag) li.querySelector(".info").after(el("span", "here", "you're here"));
+    if (!here && tag) tag.remove();
+  }
+}
+
+async function checkCurrent() {
+  if (document.hidden) return;
+  try {
+    const id = await invoke("current_session");
+    if (id !== currentId) {
+      currentId = id;
+      markCurrent();
+    }
+  } catch {
+    // Not worth an error message; the ring just stays where it was.
+  }
+}
+setInterval(checkCurrent, 2000);
 
 function startTimer() {
   clearInterval(timer);
@@ -316,5 +351,6 @@ window.addEventListener("focus", () => setTimeout(refresh, 600));
   }
   showDockState();
   startTimer();
+  await checkCurrent();
   refresh();
 })();

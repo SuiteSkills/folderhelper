@@ -104,6 +104,12 @@ fn safe_id(id: &str) -> bool {
 /// Opens a session in Claude: the desktop session itself if it has one,
 /// otherwise resumes a terminal session, otherwise starts a new session in
 /// the folder. Falls back to File Explorer if no link can be made.
+/// The desktop session on screen in Claude right now (the one looked at last).
+#[tauri::command]
+async fn current_session() -> Option<String> {
+    sources::desktop::current_session(&platform::desktop_data_dirs())
+}
+
 #[tauri::command]
 fn open_session(desktop_id: Option<String>, cli_id: Option<String>, folder: String) -> Result<String, String> {
     if let Some(id) = desktop_id.filter(|i| safe_id(i)) {
@@ -365,6 +371,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_overview,
+            current_session,
             get_settings,
             save_settings,
             move_session,

@@ -9,6 +9,7 @@ A small Windows tray app that sorts your Claude Code sessions by when you last u
 | Archive | Idle longer than that | Folded away; click to open |
 
 - **Green dot** = the session is open now. **Pulsing dot** = Claude is working on it.
+- **Orange ring + "you're here"** = the session on screen in Claude right now. It follows you within a couple of seconds when you switch sessions in Claude itself. (It reads the "last looked at" time Claude saves for each session.)
 - **Click a session** to jump to it in Claude. Hover a row for two buttons: 📁 opens the folder in File Explorer, ＋ starts a new Claude session in that folder.
 - **Scheduled tasks** start a new session each run; only the newest run is listed, with a count of earlier runs.
 - The list refreshes on its own every 5 minutes (you can change this), and whenever you bring the window back up.

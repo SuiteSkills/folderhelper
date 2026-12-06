@@ -9,6 +9,7 @@
   --green-bg: rgba(63, 180, 111, 0.12);
   --red: #e5534b;
   --amber: #d9a23b;
+  --here: #e8825a;
   font-family: "Segoe UI", system-ui, sans-serif;
   font-size: 13px;
   color: var(--text);
@@ -56,6 +57,21 @@ li.session:hover { background: var(--hover); }
 .group.active li.session { background: var(--green-bg); border-left-color: var(--green); margin: 2px 0; }
 .group.active li.session:hover { background: rgba(63, 180, 111, 0.2); }
 .group.archive li.session { opacity: 0.75; }
+
+/* The session open in Claude right now: an orange ring that stands out from the green. */
+li.session.current,
+.group.active li.session.current {
+  outline: 2px solid var(--here);
+  outline-offset: -2px;
+  border-radius: 6px;
+  border-left-color: var(--here);
+  opacity: 1;
+}
+.here {
+  flex: none; padding: 1px 6px; border-radius: 8px;
+  background: var(--here); color: #1f1f1e; font-size: 10px; font-weight: 600;
+  white-space: nowrap;
+}
 
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: transparent; }
 .dot.open { background: var(--green); }
