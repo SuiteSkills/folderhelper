@@ -22,9 +22,10 @@ This guide explains what FolderHelper does, how to set it up the way it's meant 
 9. [Settings](#settings)
 10. [The tray icon](#the-tray-icon)
 11. [Privacy: what it reads and never touches](#privacy-what-it-reads-and-never-touches)
-12. [Troubleshooting](#troubleshooting)
-13. [When Claude updates break something](#when-claude-updates-break-something)
-14. [Uninstalling](#uninstalling)
+12. [FolderHelper Pro](#folderhelper-pro)
+13. [Troubleshooting](#troubleshooting)
+14. [When Claude updates break something](#when-claude-updates-break-something)
+15. [Uninstalling](#uninstalling)
 
 ---
 
@@ -235,6 +236,14 @@ FolderHelper only **reads**. It never changes, moves or deletes Claude's files o
 | `REMINDERS.md` in your project folders | Reminders |
 
 It deliberately never opens Claude's sign-in or account files.
+
+---
+
+## FolderHelper Pro
+
+Everything in this guide is free. [FolderHelper Pro](https://suiteskills.gumroad.com/l/folderhelper-pro) is a paid upgrade ($29) that adds Today's summary, time tracking per project, pins and your own groups, a global hotkey, and skins. See the [README](../README.md#folderhelper-pro) for the full list.
+
+**Upgrading:** after buying, you get a licence key and a Pro installer by email. Run the installer: it updates FolderHelper in place and keeps your settings, moves and reminders. Then open ⚙ Settings → **FolderHelper Pro**, paste the key and click **Activate**. One key works on up to 3 computers.
 
 ---
 

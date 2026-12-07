@@ -62,6 +62,18 @@ It only **reads** Claude's own files. It never changes, moves or deletes them, a
 
 Its own settings are saved in `%APPDATA%\com.folderhelper.desktop\settings.json`.
 
+## FolderHelper Pro
+
+FolderHelper is free. **[FolderHelper Pro](https://suiteskills.gumroad.com/l/folderhelper-pro)** ($29, one key for up to 3 computers) adds:
+
+- **Today's summary:** each morning, at a time you choose, one box shows the reminders that are due, the sessions you worked in on your last working day, and the scheduled tasks that ran overnight.
+- **Time tracking:** how long you worked in each project folder today, this week, last week or this month, worked out from the times of your Claude Code messages. Copy it as text for a timesheet or an invoice.
+- **Pins and your own groups:** pin the sessions you use most to the top, and sort the rest into groups like "Clients" or "Etsy".
+- **Global hotkey:** bring FolderHelper up from anywhere, ready to search.
+- **Skins:** Match Claude, Match Windows, 7 ready-made skins, and a skin editor with shareable skin codes.
+
+Pro uses the internet only to check your licence key with Gumroad. Like the free version, it only reads Claude's files and never changes them.
+
 ## Install
 
 Download the installer from the [latest release](../../releases/latest) and run it. (Or build it yourself, below; the installer ends up in `src-tauri\target\release\bundle\nsis\`.) Windows may warn that the app is from an unknown publisher, because it isn't code-signed yet.
