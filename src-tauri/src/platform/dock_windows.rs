@@ -105,6 +105,39 @@ pub fn dock_left(hwnd: isize, width: i32) -> Result<(), String> {
     Ok(())
 }
 
+/// Is the window still filling its strip (left edge, top, `width` wide, down to
+/// the taskbar)? `false` when Windows has moved or resized it, for example
+/// after the screen wakes up or a display is added or removed.
+pub fn in_strip(hwnd: isize, width: i32) -> bool {
+    let mut seen: RECT = unsafe { zeroed() };
+    // SAFETY: valid window handle and correctly sized structs.
+    unsafe {
+        if DwmGetWindowAttribute(
+            hwnd as HWND,
+            DWMWA_EXTENDED_FRAME_BOUNDS as u32,
+            &mut seen as *mut RECT as *mut _,
+            size_of::<RECT>() as u32,
+        ) != 0
+        {
+            return true; // can't tell: leave it alone
+        }
+        let monitor = MonitorFromWindow(hwnd as HWND, MONITOR_DEFAULTTONEAREST);
+        let mut info: MONITORINFO = zeroed();
+        info.cbSize = size_of::<MONITORINFO>() as u32;
+        if GetMonitorInfoW(monitor, &mut info) == 0 {
+            return true;
+        }
+        let (screen, work) = (info.rcMonitor, info.rcWork);
+        let near = |a: i32, b: i32| (a - b).abs() <= 3;
+        // Left edge: at the screen edge, or just right of another side bar.
+        seen.left >= screen.left - 3
+            && seen.left <= work.left.max(screen.left) + 3
+            && seen.top <= work.top + 3
+            && near(seen.right - seen.left, width)
+            && seen.bottom >= work.bottom - 3
+    }
+}
+
 /// Gives the reserved strip back to the other windows.
 pub fn undock(hwnd: isize) {
     let mut abd = appbar_data(hwnd);

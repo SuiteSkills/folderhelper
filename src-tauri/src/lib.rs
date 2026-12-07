@@ -258,6 +258,33 @@ fn is_docked(app: &AppHandle) -> bool {
     app.state::<AppState>().settings.lock().unwrap().docked
 }
 
+/// If the window should be docked but Windows has pushed it out of its strip
+/// (or changed its size), dock it again at the saved width.
+fn back_into_strip(app: &AppHandle) {
+    if now_ms() < DOCK_SETTLING_UNTIL.load(std::sync::atomic::Ordering::Relaxed) || !is_docked(app) {
+        return;
+    }
+    let Some(w) = app.get_webview_window("main") else { return };
+    if !w.is_visible().unwrap_or(false) || w.is_minimized().unwrap_or(false) {
+        return;
+    }
+    let Some(hwnd) = hwnd_of(&w) else { return };
+    let width = app.state::<AppState>().settings.lock().unwrap().docked_width.max(200) as i32;
+    if !platform::in_strip(hwnd, width) {
+        let _ = dock_window(app, false);
+    }
+}
+
+/// Every half minute, checks the docked window is still in its strip, in case
+/// Windows moved it without telling (e.g. while the screen was asleep).
+fn watch_dock(app: AppHandle) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(std::time::Duration::from_secs(30));
+        let h = app.clone();
+        let _ = app.run_on_main_thread(move || back_into_strip(&h));
+    });
+}
+
 fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
@@ -353,6 +380,7 @@ pub fn run() {
             if is_docked(app.handle()) {
                 let _ = dock_window(app.handle(), true);
             }
+            watch_dock(app.handle().clone());
             Ok(())
         })
         .on_window_event(|window, event| match event {
@@ -361,20 +389,27 @@ pub fn run() {
                 api.prevent_close();
                 hide_main(window.app_handle());
             }
+            // Windows moved the docked window (screen woke up, display added
+            // or removed): put it back in its strip.
+            WindowEvent::Moved(_) => {
+                back_into_strip(window.app_handle());
+            }
             // Dragging the edge of the docked window changes the docked width.
             WindowEvent::Resized(_) => {
                 if now_ms() < DOCK_SETTLING_UNTIL.load(std::sync::atomic::Ordering::Relaxed) {
                     return;
                 }
                 let app = window.app_handle();
+                let Some(hwnd) = app.get_webview_window("main").and_then(|w| hwnd_of(&w)) else { return };
                 // Compare the width you see (not counting Windows' invisible
                 // border) with the saved width, so the dock doesn't feed itself.
-                let seen = app
-                    .get_webview_window("main")
-                    .and_then(|w| hwnd_of(&w))
-                    .and_then(platform::visible_width)
-                    .unwrap_or(0)
-                    .max(0) as u32;
+                let seen = platform::visible_width(hwnd).unwrap_or(0).max(0) as u32;
+                // Only the width changed (you dragged the right edge): keep the
+                // new width. Anything else was Windows: back into the strip.
+                if !platform::in_strip(hwnd, seen as i32) {
+                    back_into_strip(app);
+                    return;
+                }
                 let new_width = {
                     let state = app.state::<AppState>();
                     let s = state.settings.lock().unwrap();

@@ -112,7 +112,7 @@ pub fn proc_start_to_unix_secs(proc_start: &str) -> Option<u64> {
 #[cfg(target_os = "windows")]
 mod dock_windows;
 #[cfg(target_os = "windows")]
-pub use dock_windows::{dock_left, maximize_claude_beside, undock, visible_width};
+pub use dock_windows::{dock_left, in_strip, maximize_claude_beside, undock, visible_width};
 
 // Not built yet for Mac and Linux: the dock button reports this.
 #[cfg(not(target_os = "windows"))]
@@ -124,6 +124,10 @@ pub fn undock(_hwnd: isize) {}
 #[cfg(not(target_os = "windows"))]
 pub fn visible_width(_hwnd: isize) -> Option<i32> {
     None
+}
+#[cfg(not(target_os = "windows"))]
+pub fn in_strip(_hwnd: isize, _width: i32) -> bool {
+    true
 }
 #[cfg(not(target_os = "windows"))]
 pub fn maximize_claude_beside(_own: isize) -> usize {
