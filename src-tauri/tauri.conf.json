@@ -12,6 +12,7 @@
       {
         "label": "main",
         "title": "FolderHelper",
+        "skipTaskbar": true,
         "width": 380,
         "height": 820,
         "minWidth": 300,

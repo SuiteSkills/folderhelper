@@ -24,7 +24,7 @@ Sorts your Claude Code sessions into Active, Recent and Archive, automatically, 
 - **Recent and Archive fold away**: click their headings. The app remembers which are open.
 - **Move a session yourself**: hover a row and click ⋯ (or right-click the row), then **Move to Recent** or **Move to Archive**. A move only pushes a session down, and it lasts until you use that session again; then it goes back to Active on its own. **Back to automatic** undoes a move. Moves are saved in this app's own folder (`moves.json`), never in Claude's files.
 - **Remove from list**: hides one-off sessions, or every run of a scheduled task (including future runs), in FolderHelper only. Nothing is deleted. Removed rows wait in a folded **Removed** section, where **Show again** brings them back.
-- **Closing the window hides it to the tray.** Click the tray icon to show it again; right-click it → Quit to exit.
+- **It lives in the system tray, not the taskbar.** There's no taskbar button; use the tray icon instead (see [The tray icon](#the-tray-icon)). Closing the window only hides it to the tray.
 
 ## Docking beside Claude
 
@@ -35,7 +35,15 @@ Sorts your Claude Code sessions into Active, Recent and Archive, automatically, 
 - To change the docked width, drag FolderHelper's right edge.
 - **Undock** and **Hide to tray** are in ⚙ Settings → Docking, and in the tray icon's right-click menu. They're kept out of the window's top-right corner on purpose, because that corner sits right next to Claude's own buttons.
 - Hiding to the tray gives the strip back until you show FolderHelper again.
-- If it was docked when you quit, it docks again next time it starts. Every refresh also re-claims the strip in case Windows dropped it.
+- If it was docked when you quit, it docks again next time it starts. If Windows moves it out of its strip (after sleep, a restart, or plugging in a screen), it snaps straight back at your width.
+
+## The tray icon
+
+FolderHelper doesn't take up a taskbar button. It keeps an icon in the system tray instead, at the bottom right of the screen (click **^** if it's hidden there).
+
+- **Click the icon** to show or hide FolderHelper.
+- **Right-click the icon** for a menu: **Show FolderHelper**, **Dock to left edge**, **Undock** and **Quit**. (Pro adds **Morning summary**.)
+- **Closing the window (X) only hides it to the tray.** Use **Quit** in the tray menu to really exit.
 
 ## Reminders
 

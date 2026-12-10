@@ -289,6 +289,7 @@ fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.show();
+        let _ = w.set_skip_taskbar(true); // the tray icon stands in for a taskbar button
         if is_docked(app) {
             let _ = dock_window(app, true);
         }
@@ -404,9 +405,10 @@ pub fn run() {
                 // Compare the width you see (not counting Windows' invisible
                 // border) with the saved width, so the dock doesn't feed itself.
                 let seen = platform::visible_width(hwnd).unwrap_or(0).max(0) as u32;
-                // Only the width changed (you dragged the right edge): keep the
-                // new width. Anything else was Windows: back into the strip.
-                if !platform::in_strip(hwnd, seen as i32) {
+                // Only the width changed while you hold the mouse button (you
+                // dragged the right edge): keep the new width. Anything else
+                // was Windows (for example at start-up): back into the strip.
+                if !platform::mouse_button_down() || !platform::in_strip(hwnd, seen as i32) {
                     back_into_strip(app);
                     return;
                 }

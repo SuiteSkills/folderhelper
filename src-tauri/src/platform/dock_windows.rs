@@ -138,6 +138,14 @@ pub fn in_strip(hwnd: isize, width: i32) -> bool {
     }
 }
 
+/// Is the left mouse button held down right now? A resize while it is held is
+/// you dragging the window's edge; any other resize was made by Windows.
+pub fn mouse_button_down() -> bool {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+    // SAFETY: plain query, no pointers. The top bit means "held down now".
+    (unsafe { GetAsyncKeyState(VK_LBUTTON as i32) } as u16 & 0x8000) != 0
+}
+
 /// Gives the reserved strip back to the other windows.
 pub fn undock(hwnd: isize) {
     let mut abd = appbar_data(hwnd);

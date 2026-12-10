@@ -102,6 +102,8 @@ Adjusting it:
 - **Make it wider or narrower:** drag FolderHelper's right edge. It remembers the width.
 - **Undock or hide it:** ⚙ **Settings** → **Docking**, or right-click the tray icon. These buttons are deliberately kept away from the top-right corner, because when docked that corner sits right next to Claude's own buttons and it was too easy to click by accident.
 - **It remembers:** if it was docked when you closed it, it docks again next time it starts.
+- **It stays put:** if Windows moves it out of its strip (after sleep, a restart, or plugging in another screen), it snaps straight back at your width.
+- **Everything is also in the tray icon:** right-click it to dock, undock, show or quit. See [The tray icon](#the-tray-icon).
 - **Don't want Claude maximized?** Untick *"When docking, make Claude fill the rest of the screen"* in ⚙ Settings.
 
 ---
@@ -216,11 +218,17 @@ Settings are saved in `%APPDATA%\com.folderhelper.desktop\settings.json`.
 
 ## The tray icon
 
-FolderHelper keeps an icon in the system tray (bottom right of the taskbar; you may need to click **^** to see it).
+FolderHelper doesn't put a button on the taskbar while it's open. Instead it keeps an icon in the system tray (bottom right of the taskbar; you may need to click **^** to see it). This is how you reach it.
 
 - **Click it** to show or hide FolderHelper.
-- **Right-click it** for: **Show FolderHelper**, **Dock to left edge**, **Undock**, **Quit**.
+- **Right-click it** for a menu:
+  - **Show FolderHelper**: brings the window back (and docks it again if it was docked).
+  - **Dock to left edge**: docks it, or fixes the docking if anything has gone wrong.
+  - **Undock**: makes it a normal window you can move around.
+  - **Quit**: closes FolderHelper completely.
+  - In Pro, also **Morning summary**, which opens Today's summary.
 - **Closing the window (X) only hides it to the tray.** Use **Quit** to really exit.
+- **Tip:** to keep the icon always visible, drag it from the **^** pop-up onto the taskbar next to the clock.
 
 ---
 
@@ -265,7 +273,10 @@ It follows the session Claude says you looked at last. If you've left the Code t
 Windows rearranges snapped windows when the screen space changes. Leave *"When docking, make Claude fill the rest of the screen"* switched on, and Claude will be maximized beside FolderHelper.
 
 **The docked strip disappeared, or a window covers FolderHelper.**
-Show it from the tray icon. Every refresh re-claims the strip, and **Dock to left edge** in the tray menu fixes it right away.
+Show it from the tray icon. It snaps back into its strip on its own within half a minute, and **Dock to left edge** in the tray menu fixes it right away.
+
+**I can't find FolderHelper on the taskbar.**
+That's on purpose: it lives in the system tray instead. Click the tray icon (bottom right; click **^** if it's hidden).
 
 **"Windows protected your PC" when installing.**
 The app isn't code-signed yet. Click **More info** → **Run anyway**.
