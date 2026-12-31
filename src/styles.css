@@ -109,6 +109,17 @@ li.session:hover .actions { display: flex; }
 
 .empty { color: var(--muted); padding: 4px 12px; font-style: italic; }
 
+/* ---------- scheduled tasks ---------- */
+.scheduled h2 { color: var(--amber); }
+.scheduled li { padding: 4px 12px; cursor: pointer; border-left: 3px solid transparent; }
+.scheduled li:hover { background: var(--hover); }
+.scheduled li.no-run { cursor: default; }
+.scheduled li.paused { opacity: 0.6; }
+.scheduled .next { color: var(--text); font-weight: 600; }
+.scheduled li.running .next { color: var(--green); }
+#scheduled-more { margin: 4px 12px 0; padding: 2px 8px; font-size: 11px; }
+#scheduled-more[hidden] { display: none; }
+
 #settings {
   padding: 4px 12px 12px; border-bottom: 1px solid var(--line); background: var(--panel);
   display: flex; flex-direction: column; gap: 8px;

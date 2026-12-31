@@ -105,7 +105,7 @@ pub fn build(
     }
     due.sort_by_key(|r| r.days_until);
 
-    Overview { generated_at_ms: now_ms, sessions: list, due_reminders: due, warnings }
+    Overview { generated_at_ms: now_ms, sessions: list, due_reminders: due, scheduled_tasks: vec![], warnings }
 }
 
 #[cfg(test)]

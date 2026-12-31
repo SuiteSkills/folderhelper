@@ -50,10 +50,12 @@ async fn get_overview(app: AppHandle, state: State<'_, AppState>) -> Result<mode
     let mut warnings = Vec::new();
     let sessions = sources::collect(&mut warnings);
     let now = Local::now();
+    let scheduled = sources::scheduled::read(&platform::desktop_data_dirs(), &sessions, now, &mut warnings);
     let mut moves = state.moves.lock().unwrap();
     let before = moves.len();
-    let overview =
+    let mut overview =
         sorter::build(sessions, &settings, now.timestamp_millis(), now.date_naive(), warnings, &mut moves);
+    overview.scheduled_tasks = scheduled;
     if moves.len() != before {
         // Some moves expired because those sessions were used again.
         let _ = overrides::save(&state.moves_path, &moves);

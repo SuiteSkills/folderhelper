@@ -51,6 +51,26 @@ pub struct Reminder {
     pub status: String,
 }
 
+/// One of Claude's scheduled tasks.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScheduledTask {
+    pub id: String,
+    pub title: String,
+    pub folder: String,
+    /// How often, in words: "Every day", "Every Monday", "Once".
+    pub repeats: String,
+    /// `None` when paused, or when the schedule couldn't be understood.
+    pub next_run_ms: Option<i64>,
+    pub last_run_ms: Option<i64>,
+    pub paused: bool,
+    /// Its newest run is working right now.
+    pub running: bool,
+    /// The newest run's session, for opening it.
+    pub desktop_id: Option<String>,
+    pub cli_id: Option<String>,
+}
+
 /// Everything the window needs for one refresh.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -59,6 +79,8 @@ pub struct Overview {
     pub sessions: Vec<SessionEntry>,
     /// All reminders that are overdue, due today or due soon, soonest first.
     pub due_reminders: Vec<Reminder>,
+    /// Claude's scheduled tasks, soonest first.
+    pub scheduled_tasks: Vec<ScheduledTask>,
     /// Problems worth showing (a file that could not be read, etc.).
     pub warnings: Vec<String>,
 }

@@ -51,7 +51,7 @@ fn record_files(roots: &[PathBuf]) -> Vec<PathBuf> {
     out
 }
 
-fn read_dirs(p: &Path) -> Vec<PathBuf> {
+pub(super) fn read_dirs(p: &Path) -> Vec<PathBuf> {
     std::fs::read_dir(p)
         .map(|rd| rd.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect())
         .unwrap_or_default()

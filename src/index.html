@@ -38,6 +38,13 @@
     </form>
 
     <main>
+      <!-- Claude's scheduled tasks, drawn by main.js. -->
+      <details id="scheduled" class="scheduled" hidden>
+        <summary><h2>Scheduled tasks <span class="count" id="scheduled-count"></span></h2></summary>
+        <ul id="scheduled-list"></ul>
+        <button type="button" id="scheduled-more" hidden></button>
+      </details>
+
       <section id="reminders" hidden>
         <h2>Reminders</h2>
         <ul id="reminder-list"></ul>

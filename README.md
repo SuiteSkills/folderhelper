@@ -26,6 +26,10 @@ Sorts your Claude Code sessions into Active, Recent and Archive, automatically, 
 - **Remove from list**: hides one-off sessions, or every run of a scheduled task (including future runs), in FolderHelper only. Nothing is deleted. Removed rows wait in a folded **Removed** section, where **Show again** brings them back.
 - **It lives in the system tray, not the taskbar.** There's no taskbar button; use the tray icon instead (see [The tray icon](#the-tray-icon)). Closing the window only hides it to the tray.
 
+## Scheduled tasks
+
+The **Scheduled tasks** section lists the tasks set up in the Claude desktop app on this computer, soonest first, with when each runs next and how often. Click one to open its last run. Finished one-time tasks are left out, and paused ones go last. Claude may start a task a few minutes after the time shown. Tasks that run in the cloud aren't listed.
+
 ## Docking beside Claude
 
 1. In Claude, press **Ctrl+B** to hide its own sidebar.
@@ -66,6 +70,7 @@ It only **reads** Claude's own files. It never changes, moves or deletes them, a
 | `%LOCALAPPDATA%\Claude-Data\…\claude-code-sessions\…\local_*.json` | The desktop app's session list: title, folder, last activity |
 | `%USERPROFILE%\.claude\projects\…\*.jsonl` | Terminal sessions, and the time of the last message. The conversation is not shown. |
 | `%USERPROFILE%\.claude\sessions\<number>.json` | Which sessions are open right now |
+| `%LOCALAPPDATA%\Claude-Data\…\claude-code-sessions\…\scheduled-tasks.json` | Scheduled tasks: name, schedule, last run |
 | `REMINDERS.md` in each project folder | Reminders |
 
 Its own settings are saved in `%APPDATA%\com.folderhelper.desktop\settings.json`.
@@ -115,7 +120,7 @@ src-tauri/src/
   overrides.rs       sessions you moved to Recent / Archive by hand
   sources/           reads Claude's files (desktop list, history files, open sessions)
   sorter.rs          Active / Recent / Archive, folds scheduled runs, attaches reminders
-  reminders.rs       reads REMINDERS.md
+  reminders.rs       reads REMINDERS.md (skips "STOPPED:" lines, which scheduled tasks log)
   settings.rs        your settings
 ```
 

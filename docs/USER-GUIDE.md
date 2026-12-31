@@ -188,12 +188,24 @@ You can put dated reminders in any project folder, and they show up in FolderHel
    - [x] 2026-12-01 Done items are hidden
    ```
 
-   Lines can start with `- `, `* ` or a checkbox `- [ ]`. Tick an item with `- [x]` to hide it. Lines without a date at the start are ignored, so you can write notes in the same file.
+   Lines can start with `- `, `* ` or a checkbox `- [ ]`. Tick an item with `- [x]` to hide it. Lines without a date at the start are ignored, so you can write notes in the same file. So are lines whose text starts with `STOPPED:`, which a scheduled task can use to log why it stopped.
 
 Where they appear:
 
 - Reminders that are **overdue, due today, or due soon** (3 days ahead by default) are listed at the top of FolderHelper. Click one to open its folder.
 - A badge appears on the **most recent session** for that folder: red if something is due, grey if reminders exist but none are due yet.
+
+---
+
+## Scheduled tasks
+
+The **Scheduled tasks** section lists the tasks set up in the Claude desktop app on this computer, soonest first.
+
+- Each row shows **when it runs next** and **how often**. Claude may start it a few minutes later than the time shown.
+- **Click a task** to open its last run. Hover to see when that was.
+- The first 6 are shown; **Show all** lists the rest. Click the section's title to fold it away.
+- One-time tasks disappear once they've run. Paused tasks are listed last.
+- Tasks that run in the cloud aren't listed.
 
 ---
 
@@ -241,6 +253,7 @@ FolderHelper only **reads**. It never changes, moves or deletes Claude's files o
 | `%LOCALAPPDATA%\Claude-Data\…\claude-code-sessions\…\local_*.json` | The desktop app's session list: title, folder, when it was last used, which one you're looking at |
 | `%USERPROFILE%\.claude\projects\…\*.jsonl` | Sessions run in a terminal, and the time of the last message. It does not read or show your conversations. |
 | `%USERPROFILE%\.claude\sessions\<number>.json` | Which sessions are open right now |
+| `%LOCALAPPDATA%\Claude-Data\…\claude-code-sessions\…\scheduled-tasks.json` | Scheduled tasks: name, schedule and last run |
 | `REMINDERS.md` in your project folders | Reminders |
 
 It deliberately never opens Claude's sign-in or account files.

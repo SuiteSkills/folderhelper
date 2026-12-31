@@ -5,9 +5,12 @@
 //! - `terminal`: Claude Code's history files (covers terminal-only sessions,
 //!   and shows activity the desktop list has not caught up with)
 //! - `live`: which sessions have a Claude process running right now
+//!
+//! `scheduled` reads Claude's scheduled tasks, for their own section.
 
 pub mod desktop;
 pub mod live;
+pub mod scheduled;
 pub mod terminal;
 
 use crate::model::SessionEntry;

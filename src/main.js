@@ -210,6 +210,8 @@ function render() {
   }
   markCurrent();
 
+  drawScheduled(filter);
+
   $("removed-details").hidden = !o.sessions.some((s) => s.group === "removed");
 
   const rl = $("reminder-list");
@@ -231,6 +233,70 @@ function render() {
     ` · ${o.sessions.length} sessions · refreshes every ${settings.refreshMinutes} min`;
   $("warnings").textContent = o.warnings.join(" ");
 }
+
+// ---------- scheduled tasks ----------
+
+const TASKS_SHOWN = 6; // the rest wait behind "Show all"
+let allTasks = false;
+
+/** "Today 9:07 PM", "Tomorrow 1:00 AM", "Mon 8:00 AM", "Jan 15", "Apr 3, 2027". */
+function runLabel(ms) {
+  const day = new Date(ms);
+  const time = day.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const days = Math.round((midnight(day) - midnight(new Date())) / 86400000);
+  if (days === 0) return `Today ${time}`;
+  if (days === 1) return `Tomorrow ${time}`;
+  if (days === -1) return `Yesterday ${time}`;
+  if (days > 1 && days < 7) return `${day.toLocaleDateString([], { weekday: "short" })} ${time}`;
+  const sameYear = day.getFullYear() === new Date().getFullYear();
+  return day.toLocaleDateString([], { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) });
+}
+
+function scheduledRow(t) {
+  let when = "Next run unknown";
+  if (t.running) when = "Running now";
+  else if (t.paused) when = "Paused";
+  else if (t.nextRunMs) when = t.nextRunMs <= Date.now() ? "Due now" : runLabel(t.nextRunMs);
+
+  const canOpen = !!(t.desktopId || t.cliId);
+  const li = el("li", `${t.running ? "running" : ""} ${t.paused ? "paused" : ""} ${canOpen ? "" : "no-run"}`);
+  li.title = [
+    t.title,
+    t.folder,
+    t.repeats,
+    t.nextRunMs ? `Next: ${new Date(t.nextRunMs).toLocaleString()} (Claude may start it a few minutes later)` : when,
+    t.lastRunMs ? `Last ran: ${new Date(t.lastRunMs).toLocaleString()}` : "Hasn't run yet",
+    canOpen ? "Click to open its last run" : "",
+  ].filter(Boolean).join("\n");
+  li.appendChild(el("div", "title", t.title));
+  const sub = el("div", "sub");
+  sub.append(el("span", "next", when), ` · ${t.repeats}`);
+  li.appendChild(sub);
+  if (canOpen) li.addEventListener("click", () =>
+    invoke("open_session", { desktopId: t.desktopId, cliId: t.cliId, folder: t.folder }).catch(showError));
+  return li;
+}
+
+function drawScheduled(filter) {
+  const all = lastOverview.scheduledTasks || [];
+  const tasks = all.filter((t) =>
+    !filter || t.title.toLowerCase().includes(filter) || t.folder.toLowerCase().includes(filter));
+  $("scheduled").hidden = !tasks.length;
+  $("scheduled-count").textContent = String(tasks.length);
+  const cut = !allTasks && !filter && tasks.length > TASKS_SHOWN;
+  $("scheduled-list").replaceChildren(...(cut ? tasks.slice(0, TASKS_SHOWN) : tasks).map(scheduledRow));
+  $("scheduled-more").hidden = !!filter || tasks.length <= TASKS_SHOWN;
+  $("scheduled-more").textContent = cut ? `Show all ${tasks.length}` : "Show fewer";
+}
+
+$("scheduled-more").addEventListener("click", () => {
+  allTasks = !allTasks;
+  render();
+});
+$("scheduled").open = localStorage.getItem("scheduledOpen") !== "0";
+$("scheduled").addEventListener("toggle", () =>
+  localStorage.setItem("scheduledOpen", $("scheduled").open ? "1" : "0"));
 
 async function refresh() {
   try {
